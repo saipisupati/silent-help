@@ -18,6 +18,16 @@
 **What's next:** Milestone 2 (rooms, room codes, live alerts to adults).
 **How tested:** `npm test` runs a production build and 12 Playwright tests. Also type-checked with `tsc`. Reviewed screenshots by eye and fixed one icon.
 
+## Milestone 2, part 1: database and rules (done, tested in Supabase)
+**What I did:** Set up the database in your Supabase project: rooms, members, alerts, plus four checked actions (create room, join room, send alert, claim alert). Phones can only read rooms they joined. All writes go through the checked actions.
+**What works:** `supabase/rules-test.sql` ran in your SQL Editor: **27 passed, 0 failed.** It covers: adult creates a room and gets a 6 character code; kid and a second adult join (lowercase code works); an outsider reads nothing from rooms, members or alerts; a wrong code returns nothing; nobody can write to tables directly; 10 wrong guesses get nothing and the 11th is blocked, even with the right code; bad alert kinds, adults sending kid alerts, and outsiders sending alerts are rejected; first adult to claim wins and the second gets false; a kid can see the alert was claimed but can't claim or edit it; aliases over 12 characters and unknown roles are rejected.
+**Bugs found and fixed by testing:** (1) room creation failed because the code generator used a helper (gen_random_bytes) that wasn't reachable. Replaced with a built-in random source (patch-001). (2) Two typos in my own test script.
+**Not covered, so don't treat as proven:**
+- Two adults tapping in the same millisecond. The test claims one after the other. The real protection is that the claim only succeeds while the claimed_by field is empty, which I reasoned about but didn't stress-test.
+- The test ran inside the database with fake users switched in. It did not go through the real phone-to-server path with real sign-in tokens, and it did not test live (realtime) delivery. Those get checked on real phones.
+- The test passes some "cannot" checks on any error, so a check could pass for a different reason than intended. I'd say it's unlikely here, but I didn't read each error.
+- I can't test the signed-in path from the build container (its network proxy replaces the sign-in token header), so app-to-database testing will happen on a deployed copy on your phones.
+
 ## Plan update (after founder's updated brief)
 - M2: rooms, room codes, live alerts to adults (waiting on Supabase project URL).
 - M3: claim, "help is coming" for the kid, repeat then escalate at about 30 seconds, adult screen with teammate status and location chips. Assumed chips: Hallway, Back of room, Staying here. Founder to confirm or change.
