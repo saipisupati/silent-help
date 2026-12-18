@@ -36,3 +36,4 @@ Newest entries go at the bottom. BUILD_LOG.md has the per-milestone summaries.
 - Builder built the setup screen, adult alert screen, backend layer (real Supabase version plus a test-only fake), and a failed-send retry screen. Rewrote kid-screen tests and added room, lockout, lost-membership, hidden-corner and unconfigured-build tests. 19 of 19 pass.
 - A leftover preview server (started by builder for screenshots) was stopped by its process ID.
 - Screenshots in docs/screenshots/m2-*.png. The real Supabase connection has not been run from the app yet.
+- Founder's Vercel account is tied to an old school email and the founder's GitHub is tied to the same school email, so a new Vercel account via GitHub sign-in would reuse it. Builder proposed switching the host from Vercel to Netlify (reason: account email, and Vercel's free plan is non-commercial only). Added netlify.toml. Nothing created or deployed yet. Founder to confirm the host choice.

@@ -55,5 +55,9 @@
 - M5: quick log with chips (what they noticed, what set it off, what helped). M6: patterns. M7: hardening.
 - Working style: batch work, short bullet updates, show evidence, lowercase commit messages from here on.
 
+## Stack change proposal: host Netlify instead of Vercel (pending founder OK)
+**Reason:** the founder doesn't want to use the old school-email Vercel account, and GitHub sign-in is tied to that email. Netlify can be signed up with a personal email and connected to the repo. The app is plain static files, so the host is easy to swap. Added netlify.toml.
+**Not verified:** I haven't used Netlify from here. Its free plan terms for commercial use should be checked before any real rollout.
+
 ## Ground rules
 - Aliases or initials only. No real names, photos, or real child data. Test with fake data.
