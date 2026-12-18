@@ -18,5 +18,12 @@
 **What's next:** Milestone 2 (rooms, room codes, live alerts to adults).
 **How tested:** `npm test` runs a production build and 12 Playwright tests. Also type-checked with `tsc`. Reviewed screenshots by eye and fixed one icon.
 
+## Plan update (after founder's updated brief)
+- M2: rooms, room codes, live alerts to adults (waiting on Supabase project URL).
+- M3: claim, "help is coming" for the kid, repeat then escalate at about 30 seconds, adult screen with teammate status and location chips. Assumed chips: Hallway, Back of room, Staying here. Founder to confirm or change.
+- M4: push notifications with an "I've got it" button on the lock screen. Known risk: notification buttons work on Android Chrome, but I'm not sure they work on iPhone web push. Will test on real phones and report. Fallback: tapping the notification opens the claim screen.
+- M5: quick log with chips (what they noticed, what set it off, what helped). M6: patterns. M7: hardening.
+- Working style: batch work, short bullet updates, show evidence, lowercase commit messages from here on.
+
 ## Ground rules
 - Aliases or initials only. No real names, photos, or real child data. Test with fake data.
