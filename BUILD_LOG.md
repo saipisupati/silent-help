@@ -8,5 +8,15 @@
 **What's next:** Milestone 1 (kid screen).
 **How tested:** Pushed to GitHub and confirmed the remote main branch matches the local commit.
 
+## Milestone 1: Kid screen (done, pending your phone check)
+**What I did:** Built the kid screen as a React + TypeScript web app. Three full-screen buttons, each with a different color and a different picture (two figures apart for "I need space", tall and small figure for "I need a grown-up", upset face for "I'm getting upset"). No words on screen. A tap shows a calm green check for 4 seconds, then returns to the buttons. Taps during the check are ignored so one tap equals one alert. Set up install-to-home-screen and offline loading.
+**What works:** All 12 automated tests pass. They check, on a small phone, a normal phone, a tablet and a phone on its side: exactly 3 buttons, each at least 96 pixels each way and fully on screen; no visible text; no scrolling; tap shows the check screen and then returns; the three pictures are different; buttons have hidden names for screen readers; the app has an install manifest, icons, and loads with the network off.
+**What's broken or missing:** The tap does not send anything anywhere yet (that is Milestone 2). The 4 second check screen is a placeholder until "help is coming" arrives in Milestone 3.
+**What I'm unsure about:** I tested in a simulated phone browser, not a real phone. I haven't verified on a real phone that "Add to Home Screen" works, that buttons feel right to a real child's finger, or that the picture meanings are clear to kids. Please try it, and ideally show a teacher.
+**Screenshots:** docs/screenshots/ (m1-phone.png, m1-sideways.png, m1-phone-sent.png)
+**What I need from you:** (1) Your reaction to the look. (2) Optional: ask your teacher contact whether the three pictures make sense. I won't contact anyone myself. (3) OK to create a Supabase account and project for Milestone 2.
+**What's next:** Milestone 2 (rooms, room codes, live alerts to adults).
+**How tested:** `npm test` runs a production build and 12 Playwright tests. Also type-checked with `tsc`. Reviewed screenshots by eye and fixed one icon.
+
 ## Ground rules
 - Aliases or initials only. No real names, photos, or real child data. Test with fake data.
