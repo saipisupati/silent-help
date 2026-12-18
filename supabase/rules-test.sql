@@ -1,5 +1,5 @@
 -- Rules check for Silent Help. Paste ALL of this into the Supabase SQL Editor and click Run.
--- STATUS: written but not yet run.
+-- STATUS: written but not yet run. (Fixed an apostrophe typo on 2026-12-18 that would have caused a syntax error.)
 -- It uses fake users only. It ends with an error ON PURPOSE: the error text is the report, and the error
 -- also rolls everything back, so no test rooms or alerts are left in your database.
 -- Not covered here: two adults tapping at the exact same millisecond. This script claims one after the other.
@@ -123,7 +123,7 @@ begin
   exception when others then
     ok := true;
   end;
-  report := report || case when ok then 'PASS  ' else 'FAIL  ' end || 'a blocked phone can't get in even with the right code' || E'\n';
+  report := report || case when ok then 'PASS  ' else 'FAIL  ' end || 'a blocked phone cannot get in even with the right code' || E'\n';
   reset role;
   perform set_config('request.jwt.claims', json_build_object('sub', b, 'role', 'authenticated')::text, true);
   perform set_config('request.jwt.claim.sub', b::text, true);
