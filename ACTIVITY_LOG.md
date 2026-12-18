@@ -24,3 +24,7 @@ Newest entries go at the bottom. BUILD_LOG.md has the per-milestone summaries.
 - Founder is creating the Supabase project (form reviewed: GitHub link set to none, Data API on, automatic API grants off, automatic RLS on).
 - Founder created the Supabase project (name silent_help, free plan) and ran supabase/schema.sql in the SQL Editor. Result: "Success. No rows returned." Rules not tested yet.
 - Founder approved allowing the project's own web address for this environment, so the builder can test the database from here. (Address not written here on purpose.)
+- Founder entered the Supabase publishable key through the secure form (the builder never saw it). It works for sign-up requests.
+- Builder tried to test the database rules from the build container. First run showed the proxy replaces the Authorization header, so signed-in requests arrived as anonymous. Evidence: a garbage token and a real token got the identical "no authorization" answer. All results from that run (10 pass, 16 fail) are invalid and were not counted, including 4 false passes.
+- Anonymous sign-ins were confirmed ON (the builder created 5 throwaway anonymous users during testing; they hold no data). The earlier run before this also created no rooms (every create_room call was refused).
+- Builder wrote supabase/rules-test.sql to run the same checks inside the Supabase SQL Editor. Not yet run.
