@@ -18,3 +18,5 @@ Newest entries go at the bottom. BUILD_LOG.md has the per-milestone summaries.
 - Builder wrote 12 automated tests and ran them: all pass (see BUILD_LOG.md for what they cover).
 - Builder took screenshots and spotted a problem: the "space" picture had its two arrowheads bunched into a diamond. Fixed by spreading the figures apart and drawing a clean two-way arrow. Re-ran all tests after the fix.
 - Screenshots saved in docs/screenshots/. Everything uses fake or no data. No accounts created, nothing deployed, nobody contacted.
+- Founder approved moving to Milestone 2 and will create the Supabase account and project (the builder can't create accounts).
+- Builder drafted supabase/schema.sql: tables for rooms, members, alerts; read-only access for phones that joined a room; all writes go through checked functions (create room, join room, send alert, claim alert). First-come claim is enforced inside the database. Wrong room-code guesses are limited to 10 per 10 minutes. NOT yet run or tested.

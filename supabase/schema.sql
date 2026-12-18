@@ -1,0 +1,162 @@
+-- Silent Help database setup (Milestone 2). STATUS: written but NOT yet run or tested.
+-- Aliases or initials only. The database cannot tell a real name from an alias, so the app must warn about it.
+--
+-- How access works, in plain words:
+--  * Each phone signs in "anonymously" (Supabase gives it a hidden ID, no email or password).
+--  * A phone can only see a room after joining it with the room code.
+--  * Phones can READ rooms they belong to. They cannot write to tables directly.
+--    All changes go through the small functions below, which check the rules.
+
+create extension if not exists pgcrypto;
+
+-- ---------- tables ----------
+create table if not exists public.rooms (
+  id         uuid primary key default gen_random_uuid(),
+  code       text not null unique,
+  created_at timestamptz not null default now(),
+  expires_at timestamptz not null default now() + interval '30 days'
+);
+
+create table if not exists public.members (
+  room_id   uuid not null references public.rooms(id) on delete cascade,
+  user_id   uuid not null,
+  role      text not null check (role in ('adult','kid')),
+  alias     text not null check (char_length(alias) between 1 and 12),
+  joined_at timestamptz not null default now(),
+  primary key (room_id, user_id)
+);
+
+create table if not exists public.alerts (
+  id         uuid primary key default gen_random_uuid(),
+  room_id    uuid not null references public.rooms(id) on delete cascade,
+  kid_user_id uuid not null,
+  kind       text not null check (kind in ('space','grownup','upset')),
+  created_at timestamptz not null default now(),
+  claimed_by uuid,
+  claimed_at timestamptz
+);
+create index if not exists alerts_room_created on public.alerts (room_id, created_at desc);
+
+-- Counts wrong room-code guesses so nobody can try thousands of codes.
+create table if not exists public.join_attempts (
+  user_id uuid not null,
+  at      timestamptz not null default now()
+);
+
+-- ---------- lock the tables ----------
+alter table public.rooms         enable row level security;
+alter table public.members       enable row level security;
+alter table public.alerts        enable row level security;
+alter table public.join_attempts enable row level security;
+
+revoke all on public.rooms, public.members, public.alerts, public.join_attempts from anon, authenticated;
+grant select on public.rooms, public.members, public.alerts to authenticated;
+
+create or replace function public.is_member(p_room uuid) returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from public.members where room_id = p_room and user_id = auth.uid());
+$$;
+
+create policy rooms_read   on public.rooms   for select to authenticated using (public.is_member(id));
+create policy members_read on public.members for select to authenticated using (public.is_member(room_id));
+create policy alerts_read  on public.alerts  for select to authenticated using (public.is_member(room_id));
+-- No insert/update/delete policies on purpose: writes only happen through the functions below.
+
+-- ---------- functions the app calls ----------
+create or replace function public.new_room_code() returns text
+language plpgsql as $$
+declare
+  alphabet constant text := 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; -- 31 characters, no look-alikes (0/O, 1/I/L)
+  bytes bytea := gen_random_bytes(6);
+  result text := '';
+begin
+  for i in 0..5 loop
+    result := result || substr(alphabet, (get_byte(bytes, i) % 31) + 1, 1);
+  end loop;
+  return result;
+end $$;
+
+-- An adult makes a room and gets its code.
+create or replace function public.create_room(p_alias text)
+returns table (room_id uuid, code text)
+language plpgsql security definer set search_path = public as $$
+declare
+  v_code text;
+  v_id uuid;
+begin
+  if auth.uid() is null then raise exception 'not signed in'; end if;
+  loop
+    v_code := public.new_room_code();
+    begin
+      insert into public.rooms (code) values (v_code) returning id into v_id;
+      exit;
+    exception when unique_violation then
+      -- extremely rare: code already used, try another
+    end;
+  end loop;
+  insert into public.members (room_id, user_id, role, alias) values (v_id, auth.uid(), 'adult', p_alias);
+  return query select v_id, v_code;
+end $$;
+
+-- Join a room with its code, as an adult or as a kid device. Returns the room id, or null if the code is wrong.
+create or replace function public.join_room(p_code text, p_role text, p_alias text)
+returns uuid
+language plpgsql security definer set search_path = public as $$
+declare
+  v_id uuid;
+begin
+  if auth.uid() is null then raise exception 'not signed in'; end if;
+  if (select count(*) from public.join_attempts
+        where user_id = auth.uid() and at > now() - interval '10 minutes') >= 10 then
+    raise exception 'too many tries, wait a few minutes';
+  end if;
+
+  select id into v_id from public.rooms where code = upper(trim(p_code)) and expires_at > now();
+  if v_id is null then
+    insert into public.join_attempts (user_id) values (auth.uid());
+    return null;
+  end if;
+
+  insert into public.members (room_id, user_id, role, alias)
+  values (v_id, auth.uid(), p_role, p_alias)
+  on conflict (room_id, user_id) do update set role = excluded.role, alias = excluded.alias;
+  return v_id;
+end $$;
+
+-- A kid device sends one alert.
+create or replace function public.send_alert(p_room uuid, p_kind text)
+returns uuid
+language plpgsql security definer set search_path = public as $$
+declare v_id uuid;
+begin
+  if not exists (select 1 from public.members
+                 where room_id = p_room and user_id = auth.uid() and role = 'kid') then
+    raise exception 'not a kid device in this room';
+  end if;
+  insert into public.alerts (room_id, kid_user_id, kind) values (p_room, auth.uid(), p_kind)
+  returning id into v_id;
+  return v_id;
+end $$;
+
+-- An adult claims an alert. Only the first adult wins; everyone else gets false.
+create or replace function public.claim_alert(p_alert uuid)
+returns boolean
+language plpgsql security definer set search_path = public as $$
+declare v_count int;
+begin
+  update public.alerts a
+     set claimed_by = auth.uid(), claimed_at = now()
+   where a.id = p_alert
+     and a.claimed_by is null
+     and exists (select 1 from public.members m
+                 where m.room_id = a.room_id and m.user_id = auth.uid() and m.role = 'adult');
+  get diagnostics v_count = row_count;
+  return v_count = 1;
+end $$;
+
+revoke execute on all functions in schema public from public, anon;
+grant execute on function public.create_room(text), public.join_room(text, text, text),
+                          public.send_alert(uuid, text), public.claim_alert(uuid) to authenticated;
+
+-- Live updates to subscribed phones (only rows they are allowed to read are delivered).
+alter publication supabase_realtime add table public.alerts;
