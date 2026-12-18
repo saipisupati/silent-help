@@ -7,8 +7,6 @@
 --  * Phones can READ rooms they belong to. They cannot write to tables directly.
 --    All changes go through the small functions below, which check the rules.
 
-create extension if not exists pgcrypto;
-
 -- ---------- tables ----------
 create table if not exists public.rooms (
   id         uuid primary key default gen_random_uuid(),
@@ -67,7 +65,7 @@ create or replace function public.new_room_code() returns text
 language plpgsql as $$
 declare
   alphabet constant text := 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; -- 31 characters, no look-alikes (0/O, 1/I/L)
-  bytes bytea := gen_random_bytes(6);
+  bytes bytea := decode(replace(gen_random_uuid()::text, '-', ''), 'hex'); -- built-in random source; first 6 bytes are fully random
   result text := '';
 begin
   for i in 0..5 loop
