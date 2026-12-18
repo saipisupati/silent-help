@@ -28,6 +28,26 @@
 - The test passes some "cannot" checks on any error, so a check could pass for a different reason than intended. I'd say it's unlikely here, but I didn't read each error.
 - I can't test the signed-in path from the build container (its network proxy replaces the sign-in token header), so app-to-database testing will happen on a deployed copy on your phones.
 
+## Milestone 2, part 2: rooms and live alerts in the app (built, tested against a FAKE server only)
+**What I did:** Built the adult setup screen (create a room and get a code, or join with a code as a grown-up or a child's device), the adult alert screen (newest first, kid alias, kind, time, buzz on new alerts), and wired the kid screen to send. A phone remembers its room. Live updates use Supabase realtime plus a check every 4 seconds as backup. Installed one package: @supabase/supabase-js.
+**Safety behaviors I added on purpose:**
+- If an alert fails to send, the child sees an orange "try again" screen with a big arrow, never the green check. It retries once on its own after 3 seconds, and a tap retries again.
+- If the app has no server settings, it says so and shows no working-looking buttons. The fake server only exists in test builds.
+- A phone that loses its place in the room goes back to setup with a message.
+- A grown-up holds the top-left corner of the child's screen for 3 seconds to change the device's room. It's invisible and has no words.
+- The alias box allows 12 characters and asks for no real names.
+**What works (19 automated tests pass):** the 6 kid-screen checks from Milestone 1 (now run from a joined child device); a full flow with four "phones": adult creates a room, child and second adult join (lowercase code works), the child's tap appears on BOTH adult screens with the right kind and alias, a second alert goes on top, a wrong code gets an error, a restart keeps the room, a failed send shows the retry screen and not the check, and the retry arrives; lost membership returns to setup; the 3 second corner hold works and a 1 second hold doesn't; 10 wrong guesses lock a phone out; the alias limit; and an unconfigured build refuses to pretend.
+**What is NOT proven:**
+- These tests use a fake server in the browser. They prove the screens behave, not that the real Supabase connection works. The code that talks to Supabase compiles, but it has never run against your project.
+- I can't test the real connection from this container (its proxy replaces the sign-in token). The first real test happens on a deployed copy on your phones.
+- Live delivery speed over the real network is unknown.
+**Known rough edges:** "Switch device" on the adult screen has no "are you sure?" yet. Alerts older than the newest 20 aren't shown. No claim button yet (Milestone 3).
+**Security note:** `npm audit` reports moderate issues in a build-time tool (glob, inside the installable-app plugin). It isn't shipped to phones. The suggested fix is a forced downgrade, so I left it. I'll revisit it before any real classroom use.
+**Screenshots:** docs/screenshots/m2-*.png
+**What I need from you:** (1) A free Vercel account so we can deploy and test on real phones. (2) Then you add two settings in Vercel yourself (project address and publishable key, listed in .env.example), so the key never goes through chat. I'll ask before deploying anything.
+**What's next:** deploy, test on your phones, then Milestone 3 (claim, "help is coming", repeat and escalate, teammate status, location chips).
+**How tested:** `npm test` = type check + 19 Playwright tests against two builds. Screenshots reviewed by eye.
+
 ## Plan update (after founder's updated brief)
 - M2: rooms, room codes, live alerts to adults (waiting on Supabase project URL).
 - M3: claim, "help is coming" for the kid, repeat then escalate at about 30 seconds, adult screen with teammate status and location chips. Assumed chips: Hallway, Back of room, Staying here. Founder to confirm or change.

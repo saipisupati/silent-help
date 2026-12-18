@@ -19,3 +19,9 @@ One-line plain explanations of every technical term used in this project.
 - **npm:** The public library store where code packages are downloaded from.
 - **Tap target:** The area a finger has to hit. Bigger is easier, especially mid-meltdown.
 - **aria-label:** A hidden name on a button for screen readers. It isn't shown on screen.
+- **Anonymous sign-in:** Each phone gets a hidden ID with no email or password, so we have no real accounts.
+- **Mock (fake server):** A pretend server inside the browser, used only by automated tests so tabs can play kid and teacher phones.
+- **Realtime:** The server pushes changes to phones the moment they happen. We also check every 4 seconds as a backup.
+- **Environment variable:** A setting kept outside the code (like the server address), set in the hosting dashboard.
+- **RPC (checked action):** A named action in the database (like "claim alert") that enforces rules before changing anything.
+- **Build:** Turning our code into the files a phone downloads.

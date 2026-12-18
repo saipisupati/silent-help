@@ -32,3 +32,7 @@ Newest entries go at the bottom. BUILD_LOG.md has the per-milestone summaries.
 - Founder ran the rules test. First run stopped on the apostrophe typo (founder's copy was stale). After that was fixed, the test hit a real bug in schema.sql: creating a room failed with "function gen_random_bytes(integer) does not exist" (the helper lives in a Supabase area my function did not search). This is the first real result from the test.
 - Builder replaced it with a built-in random source (gen_random_uuid) in schema.sql and wrote supabase/patch-001-room-code.sql for the existing project. Not yet run.
 - Founder ran supabase/patch-001-room-code.sql (Success), then re-ran supabase/rules-test.sql. Result: 27 passed, 0 failed. Database rules milestone (M2 part 1) is done. See BUILD_LOG.md for what that does and does not prove.
+- Founder approved installing the Supabase code library. Builder installed @supabase/supabase-js (the only new package). npm audit reports moderate issues in a build-time tool; not shipped to phones; left as is, noted in BUILD_LOG.md.
+- Builder built the setup screen, adult alert screen, backend layer (real Supabase version plus a test-only fake), and a failed-send retry screen. Rewrote kid-screen tests and added room, lockout, lost-membership, hidden-corner and unconfigured-build tests. 19 of 19 pass.
+- A leftover preview server (started by builder for screenshots) was stopped by its process ID.
+- Screenshots in docs/screenshots/m2-*.png. The real Supabase connection has not been run from the app yet.

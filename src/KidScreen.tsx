@@ -1,81 +1,91 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
-import { sendAlert, type HelpKind } from "./alerts";
+import { useEffect, useRef, useState } from "react";
+import { CheckIcon, KindIcon, RetryIcon } from "./icons";
+import type { HelpKind } from "./types";
 
-// No visible words anywhere on this screen. Each button has its own color AND its own picture,
-// so it still works for a child who can't tell colors apart. aria-labels are for screen readers
-// and for adults setting the device up, and are not shown.
-const BUTTONS: { kind: HelpKind; label: string; icon: ReactNode }[] = [
-  {
-    kind: "space",
-    label: "I need space",
-    // Two figures with arrows pointing apart
-    icon: (
-      <svg viewBox="0 0 120 120" aria-hidden="true">
-        <circle cx="16" cy="40" r="11" /><rect x="5" y="54" width="22" height="34" rx="9" />
-        <circle cx="104" cy="40" r="11" /><rect x="93" y="54" width="22" height="34" rx="9" />
-        <path d="M40 66 H80 M40 66 l11 -11 M40 66 l11 11 M80 66 l-11 -11 M80 66 l-11 11" className="stroke" />
-      </svg>
-    ),
-  },
-  {
-    kind: "grownup",
-    label: "I need a grown-up",
-    // A tall figure next to a small one
-    icon: (
-      <svg viewBox="0 0 120 120" aria-hidden="true">
-        <circle cx="42" cy="26" r="15" /><rect x="24" y="46" width="36" height="58" rx="14" />
-        <circle cx="90" cy="62" r="10" /><rect x="80" y="76" width="20" height="28" rx="8" />
-      </svg>
-    ),
-  },
-  {
-    kind: "upset",
-    label: "I'm getting upset",
-    // A face with a wavy mouth and furrowed brows
-    icon: (
-      <svg viewBox="0 0 120 120" aria-hidden="true">
-        <circle cx="60" cy="60" r="46" className="ring" />
-        <circle cx="42" cy="52" r="5" /><circle cx="78" cy="52" r="5" />
-        <path d="M30 36 L50 42 M90 36 L70 42" className="stroke" />
-        <path d="M38 84 q8 -10 14 0 t14 0 t14 0" className="stroke" />
-      </svg>
-    ),
-  },
+// No visible words anywhere on this screen. Each button has its own color AND its own picture.
+// aria-labels are for screen readers and adults setting the device up, and are not shown.
+const BUTTONS: { kind: HelpKind; label: string }[] = [
+  { kind: "space", label: "I need space" },
+  { kind: "grownup", label: "I need a grown-up" },
+  { kind: "upset", label: "I'm getting upset" },
 ];
 
 const SENT_SCREEN_MS = 4000;
+const AUTO_RETRY_MS = 3000;
+const CORNER_HOLD_MS = 3000;
 
-export function KidScreen() {
-  const [sent, setSent] = useState<HelpKind | null>(null);
-  const timer = useRef<number | undefined>(undefined);
+type State = { name: "idle" } | { name: "sent"; kind: HelpKind } | { name: "failed"; kind: HelpKind };
 
-  useEffect(() => () => window.clearTimeout(timer.current), []);
+export function KidScreen({ onSend, onAdultExit }: { onSend: (kind: HelpKind) => Promise<void>; onAdultExit: () => void }) {
+  const [state, setState] = useState<State>({ name: "idle" });
+  const timers = useRef<number[]>([]);
+  const cornerTimer = useRef<number | undefined>(undefined);
+  const stateRef = useRef(state);
+  stateRef.current = state;
 
-  function tap(kind: HelpKind) {
-    if (sent) return; // ignore extra taps so one tap is one alert
-    setSent(kind);
-    void sendAlert(kind);
-    timer.current = window.setTimeout(() => setSent(null), SENT_SCREEN_MS);
+  const clearTimers = () => { timers.current.forEach((t) => window.clearTimeout(t)); timers.current = []; };
+  useEffect(() => () => { clearTimers(); window.clearTimeout(cornerTimer.current); }, []);
+
+  function attempt(kind: HelpKind, autoRetryLeft: number) {
+    clearTimers();
+    setState({ name: "sent", kind });
+    if (typeof navigator.vibrate === "function") navigator.vibrate(30);
+    onSend(kind).then(
+      () => { timers.current.push(window.setTimeout(() => setState({ name: "idle" }), SENT_SCREEN_MS)); },
+      () => {
+        // The alert did NOT go out. Never leave the child thinking help is coming.
+        clearTimers();
+        setState({ name: "failed", kind });
+        if (typeof navigator.vibrate === "function") navigator.vibrate([80, 60, 80]);
+        if (autoRetryLeft > 0) timers.current.push(window.setTimeout(() => {
+          if (stateRef.current.name === "failed") attempt(kind, autoRetryLeft - 1);
+        }, AUTO_RETRY_MS));
+      },
+    );
   }
 
-  if (sent) {
+  const corner = (
+    // Adults hold the top-left corner for 3 seconds to change this device's room. Invisible, no words.
+    <div
+      className="corner"
+      data-testid="adult-corner"
+      onPointerDown={() => { cornerTimer.current = window.setTimeout(onAdultExit, CORNER_HOLD_MS); }}
+      onPointerUp={() => window.clearTimeout(cornerTimer.current)}
+      onPointerLeave={() => window.clearTimeout(cornerTimer.current)}
+      onPointerCancel={() => window.clearTimeout(cornerTimer.current)}
+    />
+  );
+
+  if (state.name === "failed") {
     return (
-      <main className="sent" data-testid="sent" role="status" aria-label="Sent">
-        <svg viewBox="0 0 120 120" aria-hidden="true">
-          <circle cx="60" cy="60" r="50" className="ring" />
-          <path d="M34 62 L53 80 L88 42" className="stroke" />
-        </svg>
-      </main>
+      <>
+        <button className="failed" data-testid="failed" aria-label="Not sent. Tap to try again" onClick={() => attempt(state.kind, 1)}>
+          <RetryIcon />
+        </button>
+        {corner}
+      </>
+    );
+  }
+
+  if (state.name === "sent") {
+    return (
+      <>
+        <main className="sent" data-testid="sent" role="status" aria-label="Sent"><CheckIcon /></main>
+        {corner}
+      </>
     );
   }
 
   return (
-    <main className="kid" data-testid="kid">
-      {BUTTONS.map((b) => (
-        <button key={b.kind} className={`big ${b.kind}`} aria-label={b.label} data-kind={b.kind} onClick={() => tap(b.kind)}>
-          {b.icon}
-        </button>
-      ))}
-    </main>
+    <>
+      <main className="kid" data-testid="kid">
+        {BUTTONS.map((b) => (
+          <button key={b.kind} className={`big ${b.kind}`} aria-label={b.label} data-kind={b.kind} onClick={() => attempt(b.kind, 1)}>
+            <KindIcon kind={b.kind} />
+          </button>
+        ))}
+      </main>
+      {corner}
+    </>
   );
 }
