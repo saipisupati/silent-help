@@ -1,5 +1,6 @@
 export type HelpKind = "space" | "grownup" | "upset";
 export type Role = "adult" | "kid";
+export type Location = "hallway" | "back" | "here";
 
 // What this phone remembers about itself between visits. Aliases only, never real names.
 export interface Device {
@@ -17,6 +18,8 @@ export interface AlertRow {
   createdAt: string;
   claimedBy: string | null;
   claimedAt: string | null;
+  location?: Location | null;
+  resolvedAt?: string | null;
 }
 
 export interface Member {
@@ -34,6 +37,10 @@ export interface Backend {
   joinRoom(code: string, role: Role, alias: string): Promise<{ roomId: string } | null>;
   isMember(roomId: string): Promise<boolean>;
   sendAlert(roomId: string, kind: HelpKind): Promise<void>;
+  /** True if THIS phone won the claim. False if another adult already has it. */
+  claimAlert(alertId: string): Promise<boolean>;
+  setLocation(alertId: string, location: Location): Promise<boolean>;
+  resolveAlert(alertId: string): Promise<boolean>;
   listAlerts(roomId: string): Promise<AlertRow[]>;
   listMembers(roomId: string): Promise<Member[]>;
   /** Calls onChange whenever something in the room may have changed. Returns a stop function. */

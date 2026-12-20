@@ -31,7 +31,9 @@ create table if not exists public.alerts (
   kind       text not null check (kind in ('space','grownup','upset')),
   created_at timestamptz not null default now(),
   claimed_by uuid,
-  claimed_at timestamptz
+  claimed_at timestamptz,
+  location   text check (location in ('hallway','back','here')),
+  resolved_at timestamptz
 );
 create index if not exists alerts_room_created on public.alerts (room_id, created_at desc);
 
@@ -152,9 +154,38 @@ begin
   return v_count = 1;
 end $$;
 
+-- The adult who claimed an alert says where they are taking the child.
+create or replace function public.set_alert_location(p_alert uuid, p_location text)
+returns boolean
+language plpgsql security definer set search_path = public as $$
+declare v_count int;
+begin
+  if p_location not in ('hallway', 'back', 'here') then raise exception 'bad location'; end if;
+  update public.alerts
+     set location = p_location
+   where id = p_alert and claimed_by = auth.uid() and resolved_at is null;
+  get diagnostics v_count = row_count;
+  return v_count = 1;
+end $$;
+
+-- The adult who claimed an alert marks it finished. The child's screen then goes back to the buttons.
+create or replace function public.resolve_alert(p_alert uuid)
+returns boolean
+language plpgsql security definer set search_path = public as $$
+declare v_count int;
+begin
+  update public.alerts
+     set resolved_at = now()
+   where id = p_alert and claimed_by = auth.uid() and resolved_at is null;
+  get diagnostics v_count = row_count;
+  return v_count = 1;
+end $$;
+
 revoke execute on all functions in schema public from public, anon;
 grant execute on function public.create_room(text), public.join_room(text, text, text),
-                          public.send_alert(uuid, text), public.claim_alert(uuid) to authenticated;
+                          public.send_alert(uuid, text), public.claim_alert(uuid),
+                          public.set_alert_location(uuid, text), public.resolve_alert(uuid) to authenticated;
 
 -- Live updates to subscribed phones (only rows they are allowed to read are delivered).
+alter table public.alerts replica identity full;
 alter publication supabase_realtime add table public.alerts;

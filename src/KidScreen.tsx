@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { CheckIcon, KindIcon, RetryIcon } from "./icons";
+import { CheckIcon, ComingIcon, KindIcon, RetryIcon } from "./icons";
 import type { HelpKind } from "./types";
 
 // No visible words anywhere on this screen. Each button has its own color AND its own picture.
@@ -16,7 +16,13 @@ const CORNER_HOLD_MS = 3000;
 
 type State = { name: "idle" } | { name: "sent"; kind: HelpKind } | { name: "failed"; kind: HelpKind };
 
-export function KidScreen({ onSend, onAdultExit }: { onSend: (kind: HelpKind) => Promise<void>; onAdultExit: () => void }) {
+export function KidScreen({ onSend, onAdultExit, coming, onDismissComing }: {
+  onSend: (kind: HelpKind) => Promise<void>;
+  onAdultExit: () => void;
+  /** Id of this child's alert that a grown-up has claimed, or null. */
+  coming: string | null;
+  onDismissComing: (alertId: string) => void;
+}) {
   const [state, setState] = useState<State>({ name: "idle" });
   const timers = useRef<number[]>([]);
   const cornerTimer = useRef<number | undefined>(undefined);
@@ -61,6 +67,18 @@ export function KidScreen({ onSend, onAdultExit }: { onSend: (kind: HelpKind) =>
       <>
         <button className="failed" data-testid="failed" aria-label="Not sent. Tap to try again" onClick={() => attempt(state.kind, 1)}>
           <RetryIcon />
+        </button>
+        {corner}
+      </>
+    );
+  }
+
+  if (coming) {
+    // A grown-up has the alert. Calm blue, a grown-up walking toward a child. Tap to go back to the buttons.
+    return (
+      <>
+        <button className="coming" data-testid="coming" aria-label="Help is coming" onClick={() => onDismissComing(coming)}>
+          <ComingIcon />
         </button>
         {corner}
       </>

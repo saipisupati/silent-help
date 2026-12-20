@@ -1,27 +1,5 @@
-import { test, expect, type BrowserContext, type Page } from "@playwright/test";
-
-// Each browser tab is one "phone" (?phone=name). Tabs share a fake server, so tabs can talk to each other.
-const phone = async (context: BrowserContext, name: string) => {
-  const p = await context.newPage();
-  await p.goto(`/?phone=${name}`);
-  return p;
-};
-
-async function createRoom(p: Page, alias: string) {
-  await p.getByTestId("choose-create").click();
-  await p.getByTestId("alias").fill(alias);
-  await p.getByTestId("create").click();
-  const code = (await p.getByTestId("room-code").innerText()).trim();
-  await p.getByTestId("continue").click();
-  return code;
-}
-async function joinRoom(p: Page, code: string, role: "adult" | "kid", alias: string) {
-  await p.getByTestId("choose-join").click();
-  await p.getByTestId("code").fill(code);
-  await p.getByTestId(role === "kid" ? "role-kid" : "role-adult").check();
-  await p.getByTestId("alias").fill(alias);
-  await p.getByTestId("join").click();
-}
+import { test, expect } from "@playwright/test";
+import { createRoom, joinRoom, phone } from "./helpers";
 
 test("rooms: create, join, live alerts, wrong code, restart, failed send", async ({ context }) => {
   // Adult makes a room

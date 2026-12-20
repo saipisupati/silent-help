@@ -1,5 +1,5 @@
 import { createClient } from "@supabase/supabase-js";
-import type { AlertRow, Backend, HelpKind, Member, Role } from "../types";
+import type { AlertRow, Backend, HelpKind, Location, Member, Role } from "../types";
 
 // The real backend. Every write goes through the checked database actions (see supabase/schema.sql).
 export function createSupabaseBackend(url: string, key: string): Backend {
@@ -53,11 +53,32 @@ export function createSupabaseBackend(url: string, key: string): Backend {
       if (error) throw new Error(error.message);
     },
 
+    async claimAlert(alertId) {
+      await me();
+      const { data, error } = await sb.rpc("claim_alert", { p_alert: alertId });
+      if (error) throw new Error(error.message);
+      return data === true;
+    },
+
+    async setLocation(alertId, location: Location) {
+      await me();
+      const { data, error } = await sb.rpc("set_alert_location", { p_alert: alertId, p_location: location });
+      if (error) throw new Error(error.message);
+      return data === true;
+    },
+
+    async resolveAlert(alertId) {
+      await me();
+      const { data, error } = await sb.rpc("resolve_alert", { p_alert: alertId });
+      if (error) throw new Error(error.message);
+      return data === true;
+    },
+
     async listAlerts(roomId) {
       await me();
       const { data, error } = await sb
         .from("alerts")
-        .select("id, room_id, kid_user_id, kind, created_at, claimed_by, claimed_at")
+        .select("id, room_id, kid_user_id, kind, created_at, claimed_by, claimed_at, location, resolved_at")
         .eq("room_id", roomId)
         .order("created_at", { ascending: false })
         .limit(20);
@@ -66,6 +87,7 @@ export function createSupabaseBackend(url: string, key: string): Backend {
         (r): AlertRow => ({
           id: r.id, roomId: r.room_id, kidUserId: r.kid_user_id, kind: r.kind as HelpKind,
           createdAt: r.created_at, claimedBy: r.claimed_by, claimedAt: r.claimed_at,
+          location: (r.location as Location | null) ?? null, resolvedAt: r.resolved_at ?? null,
         }),
       );
     },

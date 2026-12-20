@@ -41,3 +41,12 @@ export const RetryIcon = () => (
     <path d="M96 18 V42 H72" className="stroke" />
   </svg>
 );
+
+// "Help is coming": a grown-up with an arrow pointing to a child.
+export const ComingIcon = () => (
+  <svg viewBox="0 0 120 120" aria-hidden="true">
+    <circle cx="24" cy="30" r="14" /><rect x="8" y="49" width="32" height="55" rx="13" />
+    <path d="M52 78 H80 M70 66 l12 12 l-12 12" className="stroke" />
+    <circle cx="100" cy="68" r="9" /><rect x="91" y="80" width="18" height="24" rx="7" />
+  </svg>
+);

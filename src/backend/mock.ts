@@ -1,4 +1,4 @@
-import type { AlertRow, Backend, HelpKind, Member, Role } from "../types";
+import type { AlertRow, Backend, HelpKind, Location, Member, Role } from "../types";
 
 // A FAKE server that lives in the browser's storage. Used ONLY by automated tests (VITE_BACKEND=mock).
 // Several browser tabs in one test share it, which lets a test play "kid phone" and "teacher phone" at once.
@@ -50,6 +50,37 @@ export function createMockBackend(userId: string): Backend {
       if (!db.members.some((m) => m.room_id === roomId && m.user_id === userId && m.role === "kid")) throw new Error("not a kid device");
       db.alerts.push({ id: uid(), roomId, kidUserId: userId, kind, createdAt: new Date().toISOString(), claimedBy: null, claimedAt: null });
       write(db);
+    },
+
+    async claimAlert(alertId) {
+      // Take turns across browser tabs, like the real database does for a claim.
+      return navigator.locks.request("sh-mock-claim", async () => {
+        const db = read();
+        const a = db.alerts.find((x) => x.id === alertId);
+        const isAdult = a && db.members.some((m) => m.room_id === a.roomId && m.user_id === userId && m.role === "adult");
+        if (!a || !isAdult || a.claimedBy) return false;
+        a.claimedBy = userId; a.claimedAt = new Date().toISOString();
+        write(db);
+        return true;
+      });
+    },
+
+    async setLocation(alertId, location: Location) {
+      const db = read();
+      const a = db.alerts.find((x) => x.id === alertId);
+      if (!a || a.claimedBy !== userId || a.resolvedAt) return false;
+      a.location = location;
+      write(db);
+      return true;
+    },
+
+    async resolveAlert(alertId) {
+      const db = read();
+      const a = db.alerts.find((x) => x.id === alertId);
+      if (!a || a.claimedBy !== userId || a.resolvedAt) return false;
+      a.resolvedAt = new Date().toISOString();
+      write(db);
+      return true;
     },
 
     async listAlerts(roomId) {

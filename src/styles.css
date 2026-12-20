@@ -83,8 +83,29 @@ body:has(.setup), body:has(.adult) { overflow: auto; user-select: text; -webkit-
 .empty { color: #5b6275; text-align: center; margin-top: 48px; }
 .alerts { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
 .alert { display: grid; grid-template-columns: 56px 1fr auto; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 18px; background: #fff; border-left: 10px solid; }
+.alert > .claim, .alert > .mine { grid-column: 1 / -1; }
 .alert.space { border-color: #3b7dd8; } .alert.grownup { border-color: #2e9e6a; } .alert.upset { border-color: #e08a2c; }
 .alert .chip { width: 56px; height: 56px; border-radius: 14px; display: grid; place-items: center; color: #fff; }
 .alert.space .chip { background: #3b7dd8; } .alert.grownup .chip { background: #2e9e6a; } .alert.upset .chip { background: #e08a2c; }
 .alert .chip svg { width: 38px; height: 38px; fill: currentColor; }
 .alert .when { color: #5b6275; font-size: 14px; }
+
+/* ---- Milestone 3: claim, coming, team ---- */
+.coming { position: fixed; inset: 0; width: 100%; border: 0; display: grid; place-items: center; background: #e3f0fb; color: #3b7dd8; cursor: pointer; }
+.coming svg { width: min(60vw, 46vh); height: auto; fill: currentColor; }
+.coming .stroke { fill: none; stroke: currentColor; }
+.team { list-style: none; margin: 0 0 16px; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.team li { padding: 6px 12px; border-radius: 999px; font-size: 14px; background: #e6efe9; }
+.team li.busy { background: #fde9cf; }
+.alert .what { display: grid; gap: 2px; }
+.alert .status { color: #2e7d57; font-weight: 600; font-size: 15px; }
+.alert .alarm { color: #b3261e; font-weight: 700; }
+.alert.escalated { border-color: #b3261e; background: #fff4f2; }
+.alert.finished { opacity: 0.6; }
+.claim { font: inherit; font-size: 22px; font-weight: 700; min-height: 64px; border: 0; border-radius: 16px; background: #2e9e6a; color: #fff; cursor: pointer; }
+.claim:disabled, .done:disabled, .loc:disabled { opacity: 0.5; }
+.mine { display: grid; gap: 10px; }
+.locs { display: flex; flex-wrap: wrap; gap: 8px; }
+.loc { font: inherit; min-height: 48px; padding: 0 16px; border-radius: 999px; border: 2px solid #3b7dd8; background: #fff; color: #3b7dd8; cursor: pointer; }
+.loc.on { background: #3b7dd8; color: #fff; }
+.done { font: inherit; font-size: 18px; font-weight: 600; min-height: 52px; border-radius: 14px; border: 0; background: #1f2a44; color: #fff; cursor: pointer; }

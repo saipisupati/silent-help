@@ -28,6 +28,29 @@
 - The test passes some "cannot" checks on any error, so a check could pass for a different reason than intended. I'd say it's unlikely here, but I didn't read each error.
 - I can't test the signed-in path from the build container (its network proxy replaces the sign-in token header), so app-to-database testing will happen on a deployed copy on your phones.
 
+## Milestone 2: real-phone test (done by founder, 2026-12-19)
+**Result, as reported by the founder from their own phones against the live copy:** the real connection works (kid tap showed the green check and the adult screen got "K-1 needs space" right away); a phone works as an adult; failed send showed the orange retry screen and the alert arrived after retry; Add to Home Screen on iPhone opens full screen; no lock-screen notification (expected, push isn't built).
+**Not measured or checked:** exact delay in seconds, and whether the alert was waiting on the adult screen after unlocking.
+
+## Milestone 3: claim, "help is coming", repeat, teammate status, location chips (built on branch m3-claim, NOT live yet)
+**What I did:**
+- Adult screen: every unclaimed alert has a big "I've got it" button. After a claim the other adults see "TA-1 has it" and lose the button. The adult who claimed gets three location chips (Hallway, Back of room, Staying here) and a Done button. Finished alerts show "Handled by ...".
+- Team strip at the top: each adult is "free" or "with K-1 (Hallway)".
+- Repeat: an unclaimed alert turns red ("Nobody has this yet") after 30 seconds and the adult screens buzz again every 30 seconds until someone claims it.
+- Child's device: once a grown-up claims the child's alert, the screen shows a calm blue picture of a grown-up walking toward a child (no words). Done returns it to the buttons. Tapping it returns to the buttons early and it does not come back for that alert.
+- Database: patch-002-claim-flow.sql adds a location and a finished time to alerts, plus two checked actions (set location, finish). Only the adult who claimed can use them. 12 new database checks were added to rules-test.sql (39 total).
+**What works (23 automated tests pass, run against the fake server):** claim flow end to end; the other adult loses the button and sees who has it; the child's "coming" screen appears and clears; chips update the other adult's screen live; team strip; Done; two adults tapping at the same instant gives exactly one winner (repeated 15 times, 15 passes); 30 second flag and repeat buzz (tested with a fast-forwarded clock: 2 repeats, then none after a claim); the child can dismiss the coming screen.
+**Bugs found by testing:** my fake server let two tabs both "win" a claim (a flaw in the fake, not the database), so I made it take turns like the real one. Also 3 apostrophe typos in the new SQL test names, caught by my quote check before you ran anything.
+**What is NOT proven:**
+- The 12 new database checks and patch-002 have not been run in Supabase yet.
+- The simultaneous-tap guarantee on the REAL database is reasoned (the claim only succeeds while the claimed-by field is empty, and the test claims one after the other), not stress-tested.
+- The repeat only works while an adult has the app open. A phone with the app closed or locked gets nothing until push notifications exist (Milestone 4). So the "escalate" part of the spec is only half done.
+- Real-phone behavior of buzzing: iPhone Safari does not support the vibrate command at all, as far as I know, so iPhones will not buzz. That is another reason push (Milestone 4) matters.
+- A child's device can read all alerts in its room (it only uses its own). Fine for v1 with fake data, but worth tightening before real use.
+**Screenshots:** docs/screenshots/m3-*.png
+**What I need from you:** (1) Run supabase/patch-002-claim-flow.sql in the SQL Editor. (2) Run supabase/rules-test.sql again and send me the result (expect 39 passed). Then I merge the branch and the live copy updates.
+**What's next:** Milestone 4 (push notifications, the biggest risk) after the live copy is updated and tested on phones.
+
 ## Milestone 2, part 2: rooms and live alerts in the app (built, tested against a FAKE server only)
 **What I did:** Built the adult setup screen (create a room and get a code, or join with a code as a grown-up or a child's device), the adult alert screen (newest first, kid alias, kind, time, buzz on new alerts), and wired the kid screen to send. A phone remembers its room. Live updates use Supabase realtime plus a check every 4 seconds as backup. Installed one package: @supabase/supabase-js.
 **Safety behaviors I added on purpose:**

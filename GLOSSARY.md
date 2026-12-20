@@ -25,3 +25,8 @@ One-line plain explanations of every technical term used in this project.
 - **Environment variable:** A setting kept outside the code (like the server address), set in the hosting dashboard.
 - **RPC (checked action):** A named action in the database (like "claim alert") that enforces rules before changing anything.
 - **Build:** Turning our code into the files a phone downloads.
+- **Branch:** A separate line of work in the repo, so unfinished changes don't affect the live app until merged.
+- **Merge:** Combining a branch's changes back into the main line.
+- **Escalate:** Make an alert louder or more visible when nobody has responded.
+- **Replica identity (full):** A database setting that sends complete rows with live updates, so phones see changes reliably.
+- **Race condition:** Two things happening at nearly the same instant and fighting over the result. Here: two adults tapping "I've got it" together.

@@ -1,5 +1,5 @@
 -- Rules check for Silent Help. Paste ALL of this into the Supabase SQL Editor and click Run.
--- STATUS: written but not yet run. (Fixed an apostrophe typo on 2026-12-18 that would have caused a syntax error.)
+-- STATUS: first 27 checks passed on 2026-12-18. The last 12 checks (location and finishing, Milestone 3) are new and not yet run. Run patch-002-claim-flow.sql first.
 -- It uses fake users only. It ends with an error ON PURPOSE: the error text is the report, and the error
 -- also rolls everything back, so no test rooms or alerts are left in your database.
 -- Not covered here: two adults tapping at the exact same millisecond. This script claims one after the other.
@@ -245,6 +245,83 @@ begin
     ok := true;
   end;
   report := report || case when ok then 'PASS  ' else 'FAIL  ' end || 'unknown role is rejected' || E'\n';
+  reset role;
+  perform set_config('request.jwt.claims', json_build_object('sub', d, 'role', 'authenticated')::text, true);
+  perform set_config('request.jwt.claim.sub', d::text, true);
+  set local role authenticated;
+  ok := coalesce((public.set_alert_location(v_alert, 'hallway') = false), false);
+  report := report || case when ok then 'PASS  ' else 'FAIL  ' end || 'a second adult cannot set the location on an alert claimed by someone else' || E'\n';
+  reset role;
+  perform set_config('request.jwt.claims', json_build_object('sub', b, 'role', 'authenticated')::text, true);
+  perform set_config('request.jwt.claim.sub', b::text, true);
+  set local role authenticated;
+  ok := coalesce((public.set_alert_location(v_alert, 'hallway') = false), false);
+  report := report || case when ok then 'PASS  ' else 'FAIL  ' end || 'the child cannot set a location' || E'\n';
+  reset role;
+  perform set_config('request.jwt.claims', json_build_object('sub', a, 'role', 'authenticated')::text, true);
+  perform set_config('request.jwt.claim.sub', a::text, true);
+  set local role authenticated;
+  begin
+    perform public.set_alert_location(v_alert, 'kitchen');
+    ok := false;
+  exception when others then
+    ok := true;
+  end;
+  report := report || case when ok then 'PASS  ' else 'FAIL  ' end || 'an unknown location is rejected' || E'\n';
+  reset role;
+  perform set_config('request.jwt.claims', json_build_object('sub', a, 'role', 'authenticated')::text, true);
+  perform set_config('request.jwt.claim.sub', a::text, true);
+  set local role authenticated;
+  ok := coalesce((public.set_alert_location(v_alert, 'hallway') = true), false);
+  report := report || case when ok then 'PASS  ' else 'FAIL  ' end || 'the adult who claimed can set the location' || E'\n';
+  reset role;
+  perform set_config('request.jwt.claims', json_build_object('sub', b, 'role', 'authenticated')::text, true);
+  perform set_config('request.jwt.claim.sub', b::text, true);
+  set local role authenticated;
+  ok := coalesce(((select location from public.alerts where id = v_alert) = 'hallway'), false);
+  report := report || case when ok then 'PASS  ' else 'FAIL  ' end || 'the child can see the location' || E'\n';
+  reset role;
+  perform set_config('request.jwt.claims', json_build_object('sub', d, 'role', 'authenticated')::text, true);
+  perform set_config('request.jwt.claim.sub', d::text, true);
+  set local role authenticated;
+  ok := coalesce((public.resolve_alert(v_alert) = false), false);
+  report := report || case when ok then 'PASS  ' else 'FAIL  ' end || 'a second adult cannot finish an alert claimed by someone else' || E'\n';
+  reset role;
+  perform set_config('request.jwt.claims', json_build_object('sub', b, 'role', 'authenticated')::text, true);
+  perform set_config('request.jwt.claim.sub', b::text, true);
+  set local role authenticated;
+  ok := coalesce((public.resolve_alert(v_alert) = false), false);
+  report := report || case when ok then 'PASS  ' else 'FAIL  ' end || 'the child cannot finish an alert' || E'\n';
+  reset role;
+  perform set_config('request.jwt.claims', json_build_object('sub', c, 'role', 'authenticated')::text, true);
+  perform set_config('request.jwt.claim.sub', c::text, true);
+  set local role authenticated;
+  ok := coalesce((public.resolve_alert(v_alert) = false), false);
+  report := report || case when ok then 'PASS  ' else 'FAIL  ' end || 'an outsider cannot finish an alert' || E'\n';
+  reset role;
+  perform set_config('request.jwt.claims', json_build_object('sub', a, 'role', 'authenticated')::text, true);
+  perform set_config('request.jwt.claim.sub', a::text, true);
+  set local role authenticated;
+  ok := coalesce((public.resolve_alert(v_alert) = true), false);
+  report := report || case when ok then 'PASS  ' else 'FAIL  ' end || 'the adult who claimed can finish the alert' || E'\n';
+  reset role;
+  perform set_config('request.jwt.claims', json_build_object('sub', a, 'role', 'authenticated')::text, true);
+  perform set_config('request.jwt.claim.sub', a::text, true);
+  set local role authenticated;
+  ok := coalesce((public.resolve_alert(v_alert) = false), false);
+  report := report || case when ok then 'PASS  ' else 'FAIL  ' end || 'finishing twice does nothing the second time' || E'\n';
+  reset role;
+  perform set_config('request.jwt.claims', json_build_object('sub', b, 'role', 'authenticated')::text, true);
+  perform set_config('request.jwt.claim.sub', b::text, true);
+  set local role authenticated;
+  ok := coalesce(((select resolved_at from public.alerts where id = v_alert) is not null), false);
+  report := report || case when ok then 'PASS  ' else 'FAIL  ' end || 'the child can see the alert is finished' || E'\n';
+  reset role;
+  perform set_config('request.jwt.claims', json_build_object('sub', a, 'role', 'authenticated')::text, true);
+  perform set_config('request.jwt.claim.sub', a::text, true);
+  set local role authenticated;
+  ok := coalesce((public.set_alert_location(v_alert, 'back') = false), false);
+  report := report || case when ok then 'PASS  ' else 'FAIL  ' end || 'the location of a finished alert can no longer be changed' || E'\n';
   reset role;
   n_pass := (length(report) - length(replace(report, 'PASS', ''))) / 4;
   n_fail := (length(report) - length(replace(report, 'FAIL', ''))) / 4;
