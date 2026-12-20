@@ -42,3 +42,4 @@ Newest entries go at the bottom. BUILD_LOG.md has the per-milestone summaries.
 - Builder started Milestone 3 on branch m3-claim: database patch 002, extended rules test (39 checks), claim/coming/location/team/repeat features, 23 passing tests. A first race test failed because the fake server let two tabs both win; fixed the fake to take turns, then 15 of 15 repeats passed. 3 apostrophe typos in new SQL caught by the quote check before anyone ran them.
 - Builder stopped the temporary preview servers it started (by process ID).
 - Branch pushed but NOT merged: the live app reads new database columns, so patch-002 must be run first.
+- 2026-12-20: Founder ran patch-002 (Success) and the extended rules test: 39 passed, 0 failed. Builder merged m3-claim into main (fast-forward), which triggers an automatic update of the live test copy on Vercel. Real-phone test of Milestone 3 pending.

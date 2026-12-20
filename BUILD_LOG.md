@@ -32,7 +32,8 @@
 **Result, as reported by the founder from their own phones against the live copy:** the real connection works (kid tap showed the green check and the adult screen got "K-1 needs space" right away); a phone works as an adult; failed send showed the orange retry screen and the alert arrived after retry; Add to Home Screen on iPhone opens full screen; no lock-screen notification (expected, push isn't built).
 **Not measured or checked:** exact delay in seconds, and whether the alert was waiting on the adult screen after unlocking.
 
-## Milestone 3: claim, "help is coming", repeat, teammate status, location chips (built on branch m3-claim, NOT live yet)
+## Milestone 3: claim, "help is coming", repeat, teammate status, location chips (merged to main 2026-12-20; database checks pass; real-phone test pending)
+**Database result (founder ran it in Supabase after patch-002): 39 passed, 0 failed.** That includes the 12 new location and finish checks.
 **What I did:**
 - Adult screen: every unclaimed alert has a big "I've got it" button. After a claim the other adults see "TA-1 has it" and lose the button. The adult who claimed gets three location chips (Hallway, Back of room, Staying here) and a Done button. Finished alerts show "Handled by ...".
 - Team strip at the top: each adult is "free" or "with K-1 (Hallway)".
@@ -42,13 +43,12 @@
 **What works (23 automated tests pass, run against the fake server):** claim flow end to end; the other adult loses the button and sees who has it; the child's "coming" screen appears and clears; chips update the other adult's screen live; team strip; Done; two adults tapping at the same instant gives exactly one winner (repeated 15 times, 15 passes); 30 second flag and repeat buzz (tested with a fast-forwarded clock: 2 repeats, then none after a claim); the child can dismiss the coming screen.
 **Bugs found by testing:** my fake server let two tabs both "win" a claim (a flaw in the fake, not the database), so I made it take turns like the real one. Also 3 apostrophe typos in the new SQL test names, caught by my quote check before you ran anything.
 **What is NOT proven:**
-- The 12 new database checks and patch-002 have not been run in Supabase yet.
 - The simultaneous-tap guarantee on the REAL database is reasoned (the claim only succeeds while the claimed-by field is empty, and the test claims one after the other), not stress-tested.
 - The repeat only works while an adult has the app open. A phone with the app closed or locked gets nothing until push notifications exist (Milestone 4). So the "escalate" part of the spec is only half done.
 - Real-phone behavior of buzzing: iPhone Safari does not support the vibrate command at all, as far as I know, so iPhones will not buzz. That is another reason push (Milestone 4) matters.
 - A child's device can read all alerts in its room (it only uses its own). Fine for v1 with fake data, but worth tightening before real use.
 **Screenshots:** docs/screenshots/m3-*.png
-**What I need from you:** (1) Run supabase/patch-002-claim-flow.sql in the SQL Editor. (2) Run supabase/rules-test.sql again and send me the result (expect 39 passed). Then I merge the branch and the live copy updates.
+**What I need from you:** run the phone test for Milestone 3 (see the chat message) once the live copy finishes updating.
 **What's next:** Milestone 4 (push notifications, the biggest risk) after the live copy is updated and tested on phones.
 
 ## Milestone 2, part 2: rooms and live alerts in the app (built, tested against a FAKE server only)
