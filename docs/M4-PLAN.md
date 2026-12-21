@@ -23,7 +23,8 @@ Goal: an alert reaches every adult's phone when the phone is locked or the app i
 - **Keys:** a push key pair. Safest: you run one command on your laptop (`npx web-push generate-vapid-keys`), send me the PUBLIC key, and paste the PRIVATE key only into Supabase's secrets page. No laptop with Node: tell me and we will find another way.
 - **Deploying the sender:** you paste the function code into Supabase's browser editor and run one SQL script. No tokens or logins for me.
 - **Contact line for push services:** push requires a contact. We use the website address, not your email.
-- **Decisions:** lock-screen wording, and the repeat cap.
+- **Decided (2026-12-21):** the lock screen shows only the alias and "needs help". No alert kind.
+- **Proposed default, not yet confirmed:** stop repeating after 10 pushes (about 5 minutes).
 
 ## Risks
 1. **iPhone reliability.** Push works only for Home Screen apps, delivery is not guaranteed, and I do not know how Focus modes treat it. Checkpoint after 4b.
