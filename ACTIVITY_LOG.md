@@ -43,3 +43,4 @@ Newest entries go at the bottom. BUILD_LOG.md has the per-milestone summaries.
 - Builder stopped the temporary preview servers it started (by process ID).
 - Branch pushed but NOT merged: the live app reads new database columns, so patch-002 must be run first.
 - 2026-12-20: Founder ran patch-002 (Success) and the extended rules test: 39 passed, 0 failed. Builder merged m3-claim into main (fast-forward), which triggers an automatic update of the live test copy on Vercel. Real-phone test of Milestone 3 pending.
+- 2026-12-21: Founder asked for a plan for Milestone 4 (push notifications). Builder researched iPhone and Supabase push facts (web search) and wrote docs/M4-PLAN.md on branch m4-plan. Nothing built, nothing installed, nothing deployed.
