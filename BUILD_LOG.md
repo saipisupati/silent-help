@@ -28,6 +28,12 @@
 - The test passes some "cannot" checks on any error, so a check could pass for a different reason than intended. I'd say it's unlikely here, but I didn't read each error.
 - I can't test the signed-in path from the build container (its network proxy replaces the sign-in token header), so app-to-database testing will happen on a deployed copy on your phones.
 
+## Milestone 3: live-site test (builder, 2026-12-21)
+**How tested:** `scripts/live-check.cjs`: three separate headless browsers against https://silent-help-jade.vercel.app and the real Supabase database, fake aliases only. **Final run: 15 of 15 passed.** It covers create and join, both adults seeing an alert, claim, the child's coming screen, location chip and team strip, Done, a real two-adult race (one winner), the 30 second flag, and an offline send with retry.
+**Earlier runs:** one stopped on a bug in the test script itself; one stopped because a single request to the site was refused (403). The same kind of 403 hit one small file (registerSW.js) in the passing run. Cause unknown; possibly the host or this container's proxy reacting to automated traffic. Watch for it on real phones.
+**Not covered:** real phones, buzzing, Home Screen behavior, and live-connection speed (this container cannot hold the live connection, so only the 4 second backup check was exercised).
+**Setup change:** this session moved to a new cloud environment named silent-help (founder approved), without the saved Supabase key that was interfering with sign-in.
+
 ## Milestone 2: real-phone test (done by founder, 2026-12-19)
 **Result, as reported by the founder from their own phones against the live copy:** the real connection works (kid tap showed the green check and the adult screen got "K-1 needs space" right away); a phone works as an adult; failed send showed the orange retry screen and the alert arrived after retry; Add to Home Screen on iPhone opens full screen; no lock-screen notification (expected, push isn't built).
 **Not measured or checked:** exact delay in seconds, and whether the alert was waiting on the adult screen after unlocking.
