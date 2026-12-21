@@ -1,5 +1,5 @@
 -- Rules check for Silent Help. Paste ALL of this into the Supabase SQL Editor and click Run.
--- STATUS: first 27 checks passed on 2026-12-18. The last 12 checks (location and finishing, Milestone 3) are new and not yet run. Run patch-002-claim-flow.sql first.
+-- STATUS: 39 checks passed in Supabase on 2026-12-20. All 48 (9 new for Milestone 4a) passed on a local Postgres on 2026-12-21, not yet in Supabase. Run patch-003-push.sql first.
 -- It uses fake users only. It ends with an error ON PURPOSE: the error text is the report, and the error
 -- also rolls everything back, so no test rooms or alerts are left in your database.
 -- Not covered here: two adults tapping at the exact same millisecond. This script claims one after the other.
@@ -322,6 +322,89 @@ begin
   set local role authenticated;
   ok := coalesce((public.set_alert_location(v_alert, 'back') = false), false);
   report := report || case when ok then 'PASS  ' else 'FAIL  ' end || 'the location of a finished alert can no longer be changed' || E'\n';
+  reset role;
+  perform set_config('request.jwt.claims', json_build_object('sub', a, 'role', 'authenticated')::text, true);
+  perform set_config('request.jwt.claim.sub', a::text, true);
+  set local role authenticated;
+  begin
+    perform public.save_push_subscription(v_room, 'https://push.example.invalid/1', 'key', 'secret');
+    ok := true;
+  exception when others then
+    ok := false;
+  end;
+  report := report || case when ok then 'PASS  ' else 'FAIL  ' end || 'an adult can save a push subscription' || E'\n';
+  reset role;
+  perform set_config('request.jwt.claims', json_build_object('sub', a, 'role', 'authenticated')::text, true);
+  perform set_config('request.jwt.claim.sub', a::text, true);
+  set local role authenticated;
+  begin
+    perform public.save_push_subscription(v_room, 'https://push.example.invalid/2', 'key', 'secret');
+    ok := true;
+  exception when others then
+    ok := false;
+  end;
+  report := report || case when ok then 'PASS  ' else 'FAIL  ' end || 'saving again replaces it' || E'\n';
+  reset role;
+  perform set_config('request.jwt.claims', json_build_object('sub', b, 'role', 'authenticated')::text, true);
+  perform set_config('request.jwt.claim.sub', b::text, true);
+  set local role authenticated;
+  begin
+    perform public.save_push_subscription(v_room, 'https://push.example.invalid/3', 'key', 'secret');
+    ok := false;
+  exception when others then
+    ok := true;
+  end;
+  report := report || case when ok then 'PASS  ' else 'FAIL  ' end || 'a child device cannot save a push subscription' || E'\n';
+  reset role;
+  perform set_config('request.jwt.claims', json_build_object('sub', c, 'role', 'authenticated')::text, true);
+  perform set_config('request.jwt.claim.sub', c::text, true);
+  set local role authenticated;
+  begin
+    perform public.save_push_subscription(v_room, 'https://push.example.invalid/4', 'key', 'secret');
+    ok := false;
+  exception when others then
+    ok := true;
+  end;
+  report := report || case when ok then 'PASS  ' else 'FAIL  ' end || 'an outsider cannot save a push subscription' || E'\n';
+  reset role;
+  perform set_config('request.jwt.claims', json_build_object('sub', a, 'role', 'authenticated')::text, true);
+  perform set_config('request.jwt.claim.sub', a::text, true);
+  set local role authenticated;
+  begin
+    perform count(*) from public.push_subscriptions;
+    ok := false;
+  exception when others then
+    ok := true;
+  end;
+  report := report || case when ok then 'PASS  ' else 'FAIL  ' end || 'nobody can read saved subscriptions from the app' || E'\n';
+  reset role;
+  perform set_config('request.jwt.claims', json_build_object('sub', a, 'role', 'authenticated')::text, true);
+  perform set_config('request.jwt.claim.sub', a::text, true);
+  set local role authenticated;
+  begin
+    perform public.save_push_subscription(v_room, 'http://plain.example.invalid', 'key', 'secret');
+    ok := false;
+  exception when others then
+    ok := true;
+  end;
+  report := report || case when ok then 'PASS  ' else 'FAIL  ' end || 'a non-https address is refused' || E'\n';
+  reset role;
+  ok := (select count(*) = 1 and bool_and(endpoint like '%/2') from public.push_subscriptions where user_id = a);
+  report := report || case when ok then 'PASS  ' else 'FAIL  ' end || 'exactly one row is kept for that phone' || E'\n';
+  reset role;
+  perform set_config('request.jwt.claims', json_build_object('sub', a, 'role', 'authenticated')::text, true);
+  perform set_config('request.jwt.claim.sub', a::text, true);
+  set local role authenticated;
+  begin
+    perform public.remove_push_subscription();
+    ok := true;
+  exception when others then
+    ok := false;
+  end;
+  report := report || case when ok then 'PASS  ' else 'FAIL  ' end || 'a phone can remove its own subscription' || E'\n';
+  reset role;
+  ok := not exists (select 1 from public.push_subscriptions where user_id = a);
+  report := report || case when ok then 'PASS  ' else 'FAIL  ' end || 'the removed row is gone' || E'\n';
   reset role;
   n_pass := (length(report) - length(replace(report, 'PASS', ''))) / 4;
   n_fail := (length(report) - length(replace(report, 'FAIL', ''))) / 4;

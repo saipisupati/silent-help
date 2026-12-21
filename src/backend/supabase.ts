@@ -74,6 +74,18 @@ export function createSupabaseBackend(url: string, key: string): Backend {
       return data === true;
     },
 
+    async savePush(roomId, s) {
+      await me();
+      const { error } = await sb.rpc("save_push_subscription", { p_room: roomId, p_endpoint: s.endpoint, p_p256dh: s.p256dh, p_auth: s.auth });
+      if (error) throw new Error(error.message);
+    },
+
+    async removePush() {
+      await me();
+      const { error } = await sb.rpc("remove_push_subscription");
+      if (error) throw new Error(error.message);
+    },
+
     async listAlerts(roomId) {
       await me();
       const { data, error } = await sb

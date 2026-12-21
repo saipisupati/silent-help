@@ -44,7 +44,8 @@ export function App() {
     return <Setup backend={backend} notice={notice} onDone={(d) => { saveDevice(d); setNotice(undefined); setDevice(d); }} />;
   }
 
-  const leave = () => { clearDevice(); setDevice(null); };
+  // Leaving also removes this phone's saved alert address. If that fails (no connection), still leave.
+  const leave = () => { void backend.removePush().catch(() => {}); clearDevice(); setDevice(null); };
 
   if (device.role === "kid") {
     return <KidApp backend={backend} device={device} onLeave={leave} />;

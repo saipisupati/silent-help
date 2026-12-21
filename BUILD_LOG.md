@@ -90,3 +90,13 @@
 
 ## Ground rules
 - Aliases or initials only. No real names, photos, or real child data. Test with fake data.
+
+## Milestone 4a: turn on alerts (on branch m4a-push, not live)
+**Done:** adult screen has a "Turn on alerts" button that saves the phone's push subscription. One subscription per phone. Leaving the room removes it. The app now has its own background script (src/sw.ts) and still opens without a connection.
+**Does not do yet:** no notification is sent. That is step 4b.
+**How tested:** `npm test`, 26 of 26 pass (3 new, with the phone's notification features faked). Database: 48 of 48 rule checks pass on a local Postgres with a stand-in for Supabase sign-in, on a fresh setup and on top of the live schema. Not yet run in Supabase. Not tried on a real phone.
+**Hidden until set up:** the button only appears once the public push key is added in Vercel (VITE_VAPID_PUBLIC_KEY).
+**Known limit:** if a phone leaves a room with no connection, its saved subscription stays until it joins again.
+**For 4b:** the sender should only send to known push services (Google, Apple, Mozilla, Microsoft), because anyone can save an https address.
+**Added:** workbox-precaching (one package). **Screenshot:** docs/screenshots/m4a-turn-on-alerts.png
+**What I need from you:** push key pair (`npx web-push generate-vapid-keys`), then later run supabase/patch-003-push.sql.

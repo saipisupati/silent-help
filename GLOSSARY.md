@@ -30,3 +30,6 @@ One-line plain explanations of every technical term used in this project.
 - **Escalate:** Make an alert louder or more visible when nobody has responded.
 - **Replica identity (full):** A database setting that sends complete rows with live updates, so phones see changes reliably.
 - **Race condition:** Two things happening at nearly the same instant and fighting over the result. Here: two adults tapping "I've got it" together.
+- **Service worker:** A small background script the phone keeps for a web app. It can open the app offline and receive pushes.
+- **Push subscription:** The private address a server uses to send a notification to one phone.
+- **VAPID keys:** A public and private key pair that proves a push came from our server.

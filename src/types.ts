@@ -1,3 +1,5 @@
+import type { PushSub } from "./push";
+
 export type HelpKind = "space" | "grownup" | "upset";
 export type Role = "adult" | "kid";
 export type Location = "hallway" | "back" | "here";
@@ -41,6 +43,9 @@ export interface Backend {
   claimAlert(alertId: string): Promise<boolean>;
   setLocation(alertId: string, location: Location): Promise<boolean>;
   resolveAlert(alertId: string): Promise<boolean>;
+  /** Adults only. One saved subscription per phone; saving again replaces it. */
+  savePush(roomId: string, sub: PushSub): Promise<void>;
+  removePush(): Promise<void>;
   listAlerts(roomId: string): Promise<AlertRow[]>;
   listMembers(roomId: string): Promise<Member[]>;
   /** Calls onChange whenever something in the room may have changed. Returns a stop function. */

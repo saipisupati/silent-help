@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { AlertsSetting } from "./AlertsSetting";
 import { KindIcon } from "./icons";
 import type { AlertRow, Backend, Device, Location, Member } from "./types";
 
@@ -116,6 +117,8 @@ export function AdultScreen({ backend, device, onLeave }: { backend: Backend; de
           );
         })}
       </ul>
+
+      <AlertsSetting backend={backend} roomId={device.roomId} />
 
       {!online && <p className="warn" data-testid="offline">No connection. New alerts may not show up until it comes back.</p>}
       {error && <p className="error" role="alert" data-testid="error">{error}</p>}

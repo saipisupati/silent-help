@@ -12,7 +12,7 @@ export default defineConfig({
   },
   webServer: [
     {
-      command: "VITE_BACKEND=mock npx vite build --outDir dist-test && npx vite preview --bypass-lock --outDir dist-test --port 4173",
+      command: "VITE_BACKEND=mock VITE_VAPID_PUBLIC_KEY=BAAA npx vite build --outDir dist-test && npx vite preview --bypass-lock --outDir dist-test --port 4173",
       url: "http://localhost:4173",
       reuseExistingServer: false,
       timeout: 120_000,

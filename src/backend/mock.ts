@@ -9,6 +9,7 @@ interface DB {
   members: { room_id: string; user_id: string; role: Role; alias: string }[];
   alerts: AlertRow[];
   attempts: Record<string, number>;
+  subs?: Record<string, { roomId: string; endpoint: string }>;
 }
 const read = (): DB => JSON.parse(localStorage.getItem(KEY) ?? '{"rooms":[],"members":[],"alerts":[],"attempts":{}}');
 const write = (db: DB) => localStorage.setItem(KEY, JSON.stringify(db));
@@ -81,6 +82,19 @@ export function createMockBackend(userId: string): Backend {
       a.resolvedAt = new Date().toISOString();
       write(db);
       return true;
+    },
+
+    async savePush(roomId, s) {
+      const db = read();
+      if (!db.members.some((m) => m.room_id === roomId && m.user_id === userId && m.role === "adult")) throw new Error("not an adult in this room");
+      db.subs = { ...db.subs, [userId]: { roomId, endpoint: s.endpoint } };
+      write(db);
+    },
+
+    async removePush() {
+      const db = read();
+      if (db.subs) delete db.subs[userId];
+      write(db);
     },
 
     async listAlerts(roomId) {
