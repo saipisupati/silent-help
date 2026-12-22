@@ -33,3 +33,6 @@ One-line plain explanations of every technical term used in this project.
 - **Service worker:** A small background script the phone keeps for a web app. It can open the app offline and receive pushes.
 - **Push subscription:** The private address a server uses to send a notification to one phone.
 - **VAPID keys:** A public and private key pair that proves a push came from our server.
+- **Edge Function:** A small piece of our code that runs on Supabase's servers.
+- **Database trigger:** A rule that runs something automatically when a row is added.
+- **Verify JWT:** A Supabase switch that rejects function calls without a sign-in.

@@ -1,5 +1,5 @@
 -- Rules check for Silent Help. Paste ALL of this into the Supabase SQL Editor and click Run.
--- STATUS: 39 checks passed in Supabase on 2026-12-20. All 48 (9 new for Milestone 4a) passed on a local Postgres on 2026-12-21, not yet in Supabase. Run patch-003-push.sql first.
+-- STATUS: 39 checks passed in Supabase on 2026-12-20. All 48 (9 new for Milestone 4a) passed on a local Postgres on 2026-12-21, not yet in Supabase. Run patch-003 and patch-004 first. 4b adds 5 checks (53 total).
 -- It uses fake users only. It ends with an error ON PURPOSE: the error text is the report, and the error
 -- also rolls everything back, so no test rooms or alerts are left in your database.
 -- Not covered here: two adults tapping at the exact same millisecond. This script claims one after the other.
@@ -405,6 +405,46 @@ begin
   reset role;
   ok := not exists (select 1 from public.push_subscriptions where user_id = a);
   report := report || case when ok then 'PASS  ' else 'FAIL  ' end || 'the removed row is gone' || E'\n';
+  reset role;
+  perform set_config('request.jwt.claims', json_build_object('sub', a, 'role', 'authenticated')::text, true);
+  perform set_config('request.jwt.claim.sub', a::text, true);
+  set local role authenticated;
+  perform public.save_push_subscription(v_room, 'https://push.example.invalid/adult', 'key', 'secret');
+  reset role;
+  perform set_config('request.jwt.claims', json_build_object('sub', b, 'role', 'authenticated')::text, true);
+  perform set_config('request.jwt.claim.sub', b::text, true);
+  set local role authenticated;
+  v_alert := public.send_alert(v_room, 'upset');
+  begin
+    perform * from public.take_alert_for_push(v_alert);
+    ok := false;
+  exception when others then ok := true;
+  end;
+  report := report || case when ok then 'PASS  ' else 'FAIL  ' end || 'a phone cannot call the sending action' || E'\n';
+  reset role;
+  set local role service_role;
+  ok := (select count(*) = 1 and bool_and(t.alias = 'K-1') from public.take_alert_for_push(v_alert) t);
+  report := report || case when ok then 'PASS  ' else 'FAIL  ' end || 'the sender gets the adult phone and the child alias' || E'\n';
+  ok := (select count(*) = 0 from public.take_alert_for_push(v_alert));
+  report := report || case when ok then 'PASS  ' else 'FAIL  ' end || 'the same alert is not sent twice' || E'\n';
+  reset role;
+  perform set_config('request.jwt.claims', json_build_object('sub', b, 'role', 'authenticated')::text, true);
+  perform set_config('request.jwt.claim.sub', b::text, true);
+  set local role authenticated;
+  v_alert := public.send_alert(v_room, 'space');
+  reset role;
+  perform set_config('request.jwt.claims', json_build_object('sub', a, 'role', 'authenticated')::text, true);
+  perform set_config('request.jwt.claim.sub', a::text, true);
+  set local role authenticated;
+  perform public.claim_alert(v_alert);
+  reset role;
+  set local role service_role;
+  ok := (select count(*) = 0 from public.take_alert_for_push(v_alert));
+  report := report || case when ok then 'PASS  ' else 'FAIL  ' end || 'a claimed alert is not sent' || E'\n';
+  perform public.drop_push_subscription('https://push.example.invalid/adult');
+  reset role;
+  ok := not exists (select 1 from public.push_subscriptions where user_id = a);
+  report := report || case when ok then 'PASS  ' else 'FAIL  ' end || 'the sender can remove a dead subscription' || E'\n';
   reset role;
   n_pass := (length(report) - length(replace(report, 'PASS', ''))) / 4;
   n_fail := (length(report) - length(replace(report, 'FAIL', ''))) / 4;

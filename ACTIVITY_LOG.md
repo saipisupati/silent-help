@@ -50,3 +50,4 @@ Newest entries go at the bottom. BUILD_LOG.md has the per-milestone summaries.
 - 2026-12-21: Founder reported "deleted", understood as the test rooms removed with the cleanup SQL (not verified by the builder; this session cannot read the database).
 - 2026-12-21: Founder decided the lock screen shows only the alias and "needs help".
 - 2026-12-21: Founder approved step 4a. Builder installed workbox-precaching and built it on branch m4a-push. 26 of 26 app tests pass; 48 of 48 database checks pass on a temporary local Postgres (removed afterwards). Not merged, not deployed.
+- 2026-12-22: Founder sent the public push key and approved step 4b. Built on branch m4b-send: sending function, trigger, notification. 31 of 31 tests and 53 of 53 database checks pass locally. Not deployed, not merged.

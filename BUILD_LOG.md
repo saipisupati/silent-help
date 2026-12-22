@@ -100,3 +100,10 @@
 **For 4b:** the sender should only send to known push services (Google, Apple, Mozilla, Microsoft), because anyone can save an https address.
 **Added:** workbox-precaching (one package). **Screenshot:** docs/screenshots/m4a-turn-on-alerts.png
 **What I need from you:** push key pair (`npx web-push generate-vapid-keys`), then later run supabase/patch-003-push.sql.
+
+## Milestone 4b: sending the alert (on branch m4b-send, not live)
+**Done:** a Supabase function that encrypts and sends a push to every adult phone in the room, a database trigger that calls it for each new alert, and the notification itself (alias and "needs help" only). Tapping it brings the app forward.
+**Choice made:** the encryption is written directly with standard browser crypto, with no sending library, because I could not confirm the usual one runs in Supabase.
+**How tested:** 31 of 31 app tests, including an exact match with the standard's published encryption example (RFC 8291) and a simulated push in the test browser. 53 of 53 database checks on a temporary local Postgres, with stand-ins for Supabase sign-in and pg_net.
+**Not tested:** the function has never run inside Supabase, no push has gone through Apple or Google, and no real phone has received one. I assume Supabase still provides SUPABASE_SERVICE_ROLE_KEY to functions.
+**Next:** follow docs/PUSH-SETUP.md. Then 4c (repeat until claimed).

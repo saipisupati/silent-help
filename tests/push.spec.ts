@@ -50,3 +50,21 @@ test("a phone without push support says so and the rest of the screen still work
   await expect(teacher.getByTestId("push")).toHaveAttribute("data-state", "unsupported");
   await expect(teacher.getByTestId("empty")).toBeVisible();
 });
+
+test("a push shows only the alias and 'needs help'", async ({ context, page }) => {
+  await context.grantPermissions(["notifications"]);
+  const cdp = await context.newCDPSession(page);
+  let registrationId = "";
+  cdp.on("ServiceWorker.workerRegistrationUpdated", (e) => { registrationId = e.registrations[0]?.registrationId ?? registrationId; });
+  await cdp.send("ServiceWorker.enable");
+  await page.goto("/?phone=adult1");
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  await expect.poll(() => registrationId).not.toBe("");
+  await cdp.send("ServiceWorker.deliverPushMessage", {
+    origin: "http://localhost:4173", registrationId, data: JSON.stringify({ alertId: "a1", alias: "K-1" }),
+  });
+  await expect.poll(() => page.evaluate(async () => {
+    const list = await (await navigator.serviceWorker.ready).getNotifications();
+    return list.map((n) => [n.title, n.body]);
+  })).toEqual([["K-1 needs help", ""]]);
+});
